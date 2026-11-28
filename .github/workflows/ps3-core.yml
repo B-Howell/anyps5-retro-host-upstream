@@ -8,6 +8,8 @@
 # PS3_COMMIT and PS3_BUILD and built again only when either changes.
 name: ps3-core
 on: [push, pull_request]
+concurrency:
+  group: ps3-core-${{ github.ref }}
 permissions:
   contents: read
 env:
@@ -45,9 +47,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
+          submodules: true
           persist-credentials: false
       - id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ps3-out
           key: ps3-core-${{ matrix.system }}-${{ env.PS3_COMMIT }}-${{ env.PS3_BUILD }}
@@ -99,6 +102,11 @@ jobs:
           cp parallel_ps3_libretro.dylib ../ps3-out/
           cp deps-macos-arm64/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib ../ps3-out/
           cp deps-macos-arm64/MoltenVK/LICENSE ../ps3-out/MoltenVK-LICENSE || find deps-macos-arm64/MoltenVK -maxdepth 2
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ps3-out
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: What the core needs at load time
         run: |
           ls -l ps3-out
