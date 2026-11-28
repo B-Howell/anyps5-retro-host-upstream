@@ -7,9 +7,10 @@
 # A whole core build takes about an hour, so each system's core is kept in the Actions cache under
 # PS3_COMMIT and PS3_BUILD and built again only when either changes.
 name: ps3-core
-on: [push, pull_request]
+# release.yml calls it too, for the cores its PS3 packages hold.
+on: [push, pull_request, workflow_call]
 concurrency:
-  group: ps3-core-${{ github.ref }}
+  group: ${{ github.workflow }}-ps3-core-${{ github.ref }}
 permissions:
   contents: read
 env:
@@ -121,6 +122,25 @@ jobs:
         with:
           name: ps3-core-${{ matrix.system }}
           path: ps3-out
+          if-no-files-found: error
+      # The libraries clang64 links into the Windows core statically, whose licences the PS3 package
+      # carries (docs/ps3.md "Releases"): what each package installs under share/licenses.
+      - if: runner.os == 'Windows'
+        name: The licences of the clang64 libraries in the Windows core
+        shell: msys2 {0}
+        run: |
+          mkdir -p ps3-licences
+          for package in libc++ libunwind zlib zstd libwinpthread; do
+            pacman -Ql "mingw-w64-clang-x86_64-$package" | awk '$2 ~ /\/share\/licenses\/.+[^\/]$/ { print $2 }' > files.txt
+            test -s files.txt || { echo "mingw-w64-clang-x86_64-$package installs no licence"; exit 1; }
+            while read -r file; do cp "$file" "ps3-licences/$package-$(basename "$file")"; done < files.txt
+          done
+          ls -l ps3-licences
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: ps3-licences-${{ matrix.system }}
+          path: ps3-licences
           if-no-files-found: error
       - if: runner.os == 'Linux'
         run: |
