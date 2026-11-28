@@ -17,6 +17,7 @@
 #include <fstream>
 #include <random>
 #include <sstream>
+#include <cstdio>
 #include <thread>
 #include <vector>
 
@@ -300,6 +301,17 @@ void* Library::Symbol(const char* name) const { return handle_ ? dlsym(handle_, 
 void Library::Close() {
   if (handle_) dlclose(handle_);
   handle_ = nullptr;
+}
+
+void Library::CloseInBackground() {
+  void* handle = handle_;
+  handle_ = nullptr;
+  if (!handle) return;
+  std::thread([handle] {
+    const int64_t start = NowMs();
+    dlclose(handle);
+    std::fprintf(stderr, "[host] The core was unloaded in %lld ms.\n", static_cast<long long>(NowMs() - start));
+  }).detach();
 }
 
 bool CanRead(const std::string& path) {

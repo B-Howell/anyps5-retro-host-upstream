@@ -533,7 +533,7 @@ void Game::Run() {
     g_game = nullptr;
   });
   core.join();
-  library_.Close();
+  library_.CloseInBackground();
   std::lock_guard<std::mutex> lock(mutex_);
   finished_ = true;
   finished_signal_.notify_all();

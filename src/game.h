@@ -303,11 +303,12 @@ class Game {
   PixelFormat format_;
   GameEvents& events_;
   AudioOutput& audio_;
-  // Closed by the game's thread (thread_) once the thread it ran the core on has ended: that thread
-  // must end with the core still loaded, since the system runs the core's thread-local destructors
-  // as it ends (Windows' fiber-local storage callbacks, pthread key destructors), and the control
-  // thread must not wait for an unload. A thread that unloaded the core and then ended crashed in
-  // parallel-ps3's callback (docs/host.md, the Game thread).
+  // Unloaded in the background by the game's thread (thread_) once the thread it ran the core on has
+  // ended: that thread must end with the core still loaded, since the system runs the core's
+  // thread-local destructors as it ends (Windows' fiber-local storage callbacks, pthread key
+  // destructors), and neither release's one-second wait for the game nor the control thread may
+  // wait for an unload. A thread that unloaded the core and then ended crashed in parallel-ps3's
+  // callback (docs/host.md, the Game thread).
   Library library_;
   std::thread thread_;
 

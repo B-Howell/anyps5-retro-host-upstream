@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <cstdio>
 #include <thread>
 #include <vector>
 
@@ -180,6 +181,17 @@ void* Library::Symbol(const char* name) const {
 void Library::Close() {
   if (handle_) FreeLibrary(static_cast<HMODULE>(handle_));
   handle_ = nullptr;
+}
+
+void Library::CloseInBackground() {
+  void* handle = handle_;
+  handle_ = nullptr;
+  if (!handle) return;
+  std::thread([handle] {
+    const int64_t start = NowMs();
+    FreeLibrary(static_cast<HMODULE>(handle));
+    std::fprintf(stderr, "[host] The core was unloaded in %lld ms.\n", static_cast<long long>(NowMs() - start));
+  }).detach();
 }
 
 bool CanRead(const std::string& path) {
