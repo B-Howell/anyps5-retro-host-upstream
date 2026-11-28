@@ -5,7 +5,8 @@
 
 The host implements [protocol version 1](protocol.md) with the `ps1`,
 `coreIdentity`, `gameTiming`, `ps2` ([ps2.md](ps2.md) for PS2), `ps1Lockstep`,
-`saveStates`, `ps2ResolutionLimits` and `gamePerformance` capabilities. It is a small C++17
+`saveStates`, `ps2ResolutionLimits`, `gamePerformance` and `ps3` ([ps3.md](ps3.md) for PS3)
+capabilities. It is a small C++17
 program with three threads:
 
 | Thread | Does |
@@ -36,6 +37,7 @@ through kqueue. On Windows a thread waits on the launcher's process handle.
 | [`src/audio.cpp`](../src/audio.cpp) | Sound output through miniaudio: the cushion between the game and the device, its rate control, fades and cuts (see "Sound" below), opening the device at its own rate or 48 kHz, and the ramped volume, mute and pause |
 | [`tests/audio_test.cpp`](../tests/audio_test.cpp) | Drives the cushion with a simulated device clock and simulated frame timing, with no sound device (see "Tests" below) |
 | [`cores/apply-core-patches.sh`](../cores/apply-core-patches.sh), [`cores/apply-swanstation-patches.sh`](../cores/apply-swanstation-patches.sh), [`cores/patches`](../cores/patches) | The host's SwanStation and LRPS2 patches and the script that applies them; the SwanStation script runs it for `swanstation` (see "SwanStation patches" and "LRPS2 patches" below) |
+| [`.github/workflows/ps3-core.yml`](../.github/workflows/ps3-core.yml), [`tests/ps3_core.py`](../tests/ps3_core.py) | Builds parallel-ps3 at `PS3_COMMIT` with its own scripts on Windows, Linux and macOS arm64, keeps each core in the Actions cache, and runs it through the host with no firmware (see "Tests" below and [ps3.md](ps3.md) "The core") |
 | [`tools/core_identity.py`](../tools/core_identity.py) | Computes the core build identity from the SwanStation or LRPS2 commit and `cores/patches` without a build, and compares what each system's core reported ([netplay.md](netplay.md) "Core build identity") |
 | [`tools/package_release.py`](../tools/package_release.py) | Packs, lists and checks a release (see "Releases" below) |
 | [`tests/package_release_test.py`](../tests/package_release_test.py) | Checks which repository and commit the packer names in `SOURCE.txt` ("Releases", "Which source"), and that `--check` refuses unsafe zip entries, any file that differs from `SHA256SUMS` or its `.files`, mixed versions, a `SOURCE.txt` naming another source, a `.files` without SwanStation, LRPS2 in the host package, an LRPS2 package without a host package, in only some systems, missing with `--lrps2-commit` or holding a name the host package holds, and a core without its build identity ("Result"), and how `--mit-notice` and `--bsd-notice` gather MIT and BSD notices ("Licences in a zip") |
@@ -697,6 +699,16 @@ A crash gives none of these, so the tests expect the exact code.
     with `restart` `true`; the `lockstep` method returns `false` for it; and a
     PS1 game after it in the same host is `console` `ps1` with SwanStation's
     analog controller;
+  - a PS3 game (`ps3_game`, [ps3.md](ps3.md)): `start` refuses a `.pkg`, a
+    PS1 disc, an `.m3u`, `initialDisc` and `lockstep`; a PS3 game whose boot
+    the core refuses for the missing firmware ends with `bios` and `No PS3
+    firmware is installed.`, one the core cannot load with `core`, both with
+    `console` `ps3`; a running one gets `RETRO_DEVICE_JOYPAD` (parallel-ps3's
+    DualShock 3) on each connected port and the host's own renderer, network,
+    PSN and UPnP values whatever `start.options` asks, none of which
+    `status.options` lists or `option` takes, while `rpcs3_resolution_scale`
+    reaches the core as asked; the `lockstep` method returns `false` for it;
+    and a PS1 game after it in the same host is `console` `ps1`;
   - save states (`save_states`, capability `saveStates`): `saveState` and
     `loadState` return `false` with no game loaded and are `argument` errors
     for a bad argument, a game started without `start.states`, a path outside
@@ -883,6 +895,15 @@ A crash gives none of these, so the tests expect the exact code.
   the host exits with 0. `real-core.yml`'s `ps2` jobs run it on both Ubuntus,
   macOS and Windows with LRPS2 built at `LRPS2_COMMIT`, and `same-ps2-core`
   checks that all four wrote the same `status.core`.
+- [`tests/ps3_core.py`](../tests/ps3_core.py) runs the real parallel-ps3
+  through the host as a PS3 game with no firmware, since there is none it may
+  use ([ps3.md](ps3.md) "The firmware"). Its game is a PowerPC64 ELF the test
+  writes, a branch to itself. `welcome` lists `ps3`; the game ends before a
+  first frame with `bios`, `No PS3 firmware is installed.`, `console` `ps3`
+  and `status.core` `ParaLLEl PS3`, and `status.options` lists none of the
+  options the host fixes; the core loads again for a second game; and the
+  host exits with 0. `ps3-core.yml` runs it on Linux x64, Windows x64 and
+  macOS arm64 with the core built at `PS3_COMMIT`.
 - [`tests/fake_host.py`](../tests/fake_host.py) is the fake host of
   protocol.md "Fixtures", for testing a launcher; see below.
   [`tests/fake_host_selftest.py`](../tests/fake_host_selftest.py) tests it
