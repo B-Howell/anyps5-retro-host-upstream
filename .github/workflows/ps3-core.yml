@@ -187,6 +187,7 @@ jobs:
           if [ -d vk-runtime ]; then
             cp vk-runtime/* unpacked/
             export VK_DRIVER_FILES="$(cygpath -w "$PWD/unpacked/lvp_icd.json")"
+            export VK_LOADER_DEBUG=error,warn,info,driver
           fi
           ${{ matrix.python }} tests/ps3_core.py --host "unpacked/$(basename "${{ matrix.host }}")" --core unpacked/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
