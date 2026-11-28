@@ -3,6 +3,11 @@
 
 #include <windows.h>
 
+#include <process.h>
+
+#include <climits>
+#include <memory>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -121,6 +126,41 @@ int64_t NowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
              std::chrono::steady_clock::now().time_since_epoch())
       .count();
+}
+
+namespace {
+
+unsigned __stdcall RunBody(void* body) {
+  std::unique_ptr<std::function<void()>> owned(static_cast<std::function<void()>*>(body));
+  (*owned)();
+  return 0;
+}
+
+}  // namespace
+
+StackThread::~StackThread() {
+  if (started_) std::abort();
+}
+
+bool StackThread::Start(size_t stack_bytes, std::function<void()> body) {
+  if (started_ || stack_bytes > UINT_MAX) return false;
+  auto owned = std::make_unique<std::function<void()>>(std::move(body));
+  const uintptr_t thread = _beginthreadex(nullptr, static_cast<unsigned>(stack_bytes), RunBody, owned.get(),
+                                          STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+  if (thread == 0) return false;
+  owned.release();
+  handle_ = static_cast<uint64_t>(thread);
+  started_ = true;
+  return true;
+}
+
+void StackThread::Join() {
+  if (!started_) return;
+  const HANDLE thread = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(handle_));
+  WaitForSingleObject(thread, INFINITE);
+  CloseHandle(thread);
+  handle_ = 0;
+  started_ = false;
 }
 
 uint32_t ProcessId() { return GetCurrentProcessId(); }

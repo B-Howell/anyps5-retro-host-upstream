@@ -143,6 +143,12 @@ draws, the usual 10-second stall limit holds; the core hands a duplicate
 frame each `retro_run` while it compiles shaders, and a duplicate counts as a
 frame there.
 
+The core runs on the host's game thread, which has an 8 MiB stack on every
+system, what a main thread gets on Linux and macOS (host.md "How the host is
+put together"). With `std::thread`'s 1 MiB on Windows, parallel-ps3
+overflowed its stack (exit code `0xC00000FD`) ending a boot it had refused for
+the missing firmware, where the same test passed on Linux.
+
 ## What the protocol gains
 
 - The capability `ps3`, `start.console` `"ps3"` and `status.console`

@@ -304,7 +304,7 @@ class Game {
   GameEvents& events_;
   AudioOutput& audio_;
   Library library_;
-  std::thread thread_;
+  StackThread thread_;
 
   mutable std::mutex mutex_;
   std::mutex join_mutex_;

@@ -5,6 +5,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <signal.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
@@ -15,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <memory>
 #include <random>
 #include <sstream>
 #include <thread>
@@ -179,6 +181,45 @@ int64_t NowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
              std::chrono::steady_clock::now().time_since_epoch())
       .count();
+}
+
+namespace {
+
+void* RunBody(void* body) {
+  std::unique_ptr<std::function<void()>> owned(static_cast<std::function<void()>*>(body));
+  (*owned)();
+  return nullptr;
+}
+
+}  // namespace
+
+StackThread::~StackThread() {
+  if (started_) std::abort();
+}
+
+bool StackThread::Start(size_t stack_bytes, std::function<void()> body) {
+  if (started_) return false;
+  pthread_attr_t attributes;
+  if (pthread_attr_init(&attributes) != 0) return false;
+  auto owned = std::make_unique<std::function<void()>>(std::move(body));
+  pthread_t thread{};
+  const bool made = pthread_attr_setstacksize(&attributes, stack_bytes) == 0 &&
+                    pthread_create(&thread, &attributes, RunBody, owned.get()) == 0;
+  pthread_attr_destroy(&attributes);
+  if (!made) return false;
+  owned.release();
+  static_assert(sizeof(thread) <= sizeof(handle_));
+  std::memcpy(&handle_, &thread, sizeof(thread));
+  started_ = true;
+  return true;
+}
+
+void StackThread::Join() {
+  if (!started_) return;
+  pthread_t thread{};
+  std::memcpy(&thread, &handle_, sizeof(thread));
+  pthread_join(thread, nullptr);
+  started_ = false;
 }
 
 uint32_t ProcessId() { return static_cast<uint32_t>(getpid()); }

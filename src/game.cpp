@@ -483,7 +483,7 @@ Game::Game(GameConfig config, PixelFormat format, GameEvents& events, AudioOutpu
 Game::~Game() {
   stop_ = true;
   std::lock_guard<std::mutex> join(join_mutex_);
-  if (thread_.joinable()) thread_.join();
+  thread_.Join();
 }
 
 bool Game::LoadCore(std::string& error) {
@@ -525,7 +525,12 @@ bool Game::LoadCore(std::string& error) {
 void Game::Begin() {
   audio_.SetPaused(false);
   quiet_since_ = NowMs();
-  thread_ = std::thread([this] { Run(); });
+  if (!thread_.Start(kCoreStackBytes, [this] { Run(); })) {
+    Finish("The host could not start the game's thread.", "other");
+    std::lock_guard<std::mutex> lock(mutex_);
+    finished_ = true;
+    finished_signal_.notify_all();
+  }
 }
 
 void Game::Run() {
@@ -1392,7 +1397,7 @@ bool Game::Join(int64_t timeout_ms) {
   }
   lock.unlock();
   std::lock_guard<std::mutex> join(join_mutex_);
-  if (thread_.joinable()) thread_.join();
+  thread_.Join();
   return true;
 }
 
