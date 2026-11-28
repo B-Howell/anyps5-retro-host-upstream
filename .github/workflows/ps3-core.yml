@@ -14,7 +14,9 @@ permissions:
   contents: read
 env:
   PS3_REPOSITORY: https://github.com/B-Howell/parallel-ps3.git
-  PS3_COMMIT: 894dadd6053de3d49a7772639b317e9d04580a92
+  PS3_COMMIT: 8d291d8bd4cc1fc8dcc189023c05e2df68b99398
+  # The upstream libretro-fork/parallel-ps3 commit PS3_COMMIT is built on (docs/ps3.md "The core").
+  PS3_BASE: b5be01e58dc7c18a1e499a71653c848a1a39c375
   # Raised whenever the build steps below change, so the cached cores are built again.
   PS3_BUILD: '1'
 jobs:

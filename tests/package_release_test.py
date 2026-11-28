@@ -588,6 +588,7 @@ with tempfile.TemporaryDirectory() as folder:
         ps3_core_licence = folder / 'COPYING'
         ps3_repository = ps3_repository
         ps3_commit = 'a' * 40
+        ps3_base = 'b' * 40
         moltenvk = None
         moltenvk_licence = None
         notice = [f'ps3-x.txt={folder / "COPYING"}']
@@ -611,13 +612,16 @@ with tempfile.TemporaryDirectory() as folder:
     check('SOURCE-ps3.txt names the core repository and commit',
           f'{p.public_url(ps3_repository)} at commit {"a" * 40},' in mac_source,
           True)
-    check('SOURCE-ps3.txt links what the commit changes',
-          f'https://github.com/B-Howell/parallel-ps3/commit/{"a" * 40}.patch' in mac_source, True)
+    check('SOURCE-ps3.txt names the upstream commit it is built on',
+          f'https://github.com/libretro-fork/parallel-ps3 at commit {"b" * 40}' in mac_source, True)
+    check('SOURCE-ps3.txt links what the fork changes from upstream',
+          f'https://github.com/B-Howell/parallel-ps3/compare/{"b" * 40}...{"a" * 40}.patch' in mac_source, True)
     check('SOURCE-ps3.txt names the host source', f'{FORK} at commit {"c" * 40}.' in mac_source, True)
     check('SOURCE-ps3.txt says no firmware is in it', 'No PS3 firmware is in this package;' in mac_source, True)
     check('the macOS SOURCE-ps3.txt names MoltenVK', 'libMoltenVK.dylib is MoltenVK' in mac_source, True)
     check('the Linux SOURCE-ps3.txt names no MoltenVK',
-          'MoltenVK' in p.ps3_source_text('1.1.0', 'linux-x64', FORK, 'c' * 40, ps3_repository, 'a' * 40), False)
+          'MoltenVK' in p.ps3_source_text('1.1.0', 'linux-x64', FORK, 'c' * 40, ps3_repository, 'a' * 40, 'b' * 40),
+          False)
     PS3Arguments.moltenvk = None
     check('the macOS PS3 package refuses to go without MoltenVK',
           refused(attempt(p.ps3_files, PS3Arguments, FORK, 'c' * 40), '--moltenvk'), True)
@@ -630,10 +634,11 @@ with tempfile.TemporaryDirectory() as folder:
     check('the PS3 package refuses a repository that is not published',
           refused(attempt(p.ps3_files, PS3Arguments, FORK, 'c' * 40), '--ps3-repository'), True)
     code, message = packed('--ps3-core', str(folder / 'lib.so'), '--ps3-core-licence', str(folder / 'COPYING'),
-                           '--ps3-repository', ps3_repository, '--ps3-commit', 'a' * 40, '--lrps2-commit', 'e' * 40)
+                           '--ps3-repository', ps3_repository, '--ps3-commit', 'a' * 40, '--ps3-base', 'b' * 40,
+                           '--lrps2-commit', 'e' * 40)
     check('packing the PS3 package with an LRPS2 commit is refused', code != 0 and '--lrps2-commit' in message, True)
     code, message = packed('--ps3-core', str(folder / 'lib.so'), '--ps3-core-licence', str(folder / 'COPYING'),
-                           '--ps3-commit', 'a' * 40)
+                           '--ps3-commit', 'a' * 40, '--ps3-base', 'b' * 40)
     check('packing the PS3 package without its repository is refused', code != 0 and '--ps3-repository' in message,
           True)
 

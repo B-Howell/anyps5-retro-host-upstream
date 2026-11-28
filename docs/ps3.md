@@ -38,21 +38,30 @@ FFmpeg prebuilt and protobuf, and its GitHub mirror stopped on November 8,
 ## The core
 
 The host builds the core from
-[B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3) at
-`PS3_COMMIT`, `894dadd6053de3d49a7772639b317e9d04580a92`. That is upstream
-`b5be01e` plus one commit,
-[`894dadd`](https://github.com/B-Howell/parallel-ps3/commit/894dadd6053de3d49a7772639b317e9d04580a92)
-(its mailbox:
-[`894dadd….patch`](https://github.com/B-Howell/parallel-ps3/commit/894dadd6053de3d49a7772639b317e9d04580a92.patch)),
-which makes it build on macOS: the LLVM tree's TableGen got no SDK, Apple's
-`ar` was handed a response file, MoltenVK's headers were not found, clang
-refused C casts in C headers, and CMake's file lists had drifted from the
-Makefile. Upstream takes no pull request without its developer's permission
-and has issues turned off, so the commit lives on that fork, and the
-maintainers chose to pin it ([#170, November 27,
-2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170)). When
-upstream moves on, the commit is applied again with `git am --3way`, and once
-upstream has an equivalent fix, `PS3_COMMIT` goes back to upstream itself.
+[B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3), branch
+`fix/windows-clang64`, at `PS3_COMMIT`,
+`8d291d8bd4cc1fc8dcc189023c05e2df68b99398`. That is upstream `b5be01e`
+(`PS3_BASE`) plus three commits, all in one mailbox,
+[`b5be01e...8d291d8.patch`](https://github.com/B-Howell/parallel-ps3/compare/b5be01e58dc7c18a1e499a71653c848a1a39c375...8d291d8bd4cc1fc8dcc189023c05e2df68b99398.patch):
+
+- [`894dadd`](https://github.com/B-Howell/parallel-ps3/commit/894dadd6053de3d49a7772639b317e9d04580a92)
+  makes it build on macOS: the LLVM tree's TableGen got no SDK, Apple's `ar`
+  was handed a response file, MoltenVK's headers were not found, clang refused
+  C casts in C headers, and CMake's file lists had drifted from the Makefile.
+- [`53b2ac9`](https://github.com/B-Howell/parallel-ps3/commit/53b2ac9) and
+  [`8d291d8`](https://github.com/B-Howell/parallel-ps3/commit/8d291d8bd4cc1fc8dcc189023c05e2df68b99398)
+  make it build on Windows again: MSYS2 clang64's current libc++ no longer
+  brings `<vector>`, `<system_error>`, `<exception>` and `<iterator>` in
+  through other headers, so five files that used them without including them
+  stopped compiling.
+
+Upstream takes no pull request without its developer's permission and has
+issues turned off, so the commits live on that fork, and the maintainers
+chose to pin it ([#170, November 27,
+2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170); the two
+Windows commits came after that answer). When upstream moves on, the commits
+are applied again with `git am --3way`, and once upstream has equivalent
+fixes, `PS3_COMMIT` goes back to upstream itself.
 
 The core is built with the core's own scripts, as its own CI and the
 libretro buildbot build it, so the host carries no build of its own to keep
@@ -164,8 +173,8 @@ host"): `anyps5-retro-host-<version>-<os>-<arch>-ps3.zip` and its `.files`,
 under the same `SHA256SUMS`. It holds `parallel_ps3_libretro`, the core's
 licence (GPL-2.0-only) and the notices of the code built into it under
 `licenses/ps3-`, and `SOURCE-ps3.txt`, which names `PS3_REPOSITORY` at
-`PS3_COMMIT` and links the commit and its `.patch` so anyone can see what
-differs from upstream. The macOS package also holds MoltenVK
+`PS3_COMMIT`, the upstream `PS3_BASE` it is built on, and the compare
+`.patch` between them, so anyone can see what differs from upstream. The macOS package also holds MoltenVK
 (`libMoltenVK.dylib`, v1.4.2, unmodified) with its Apache-2.0 licence, beside
 the core, where the core's `dlopen("libMoltenVK.dylib")` finds it. Each
 package is checked by starting its core from the unpacked package, as LRPS2's
