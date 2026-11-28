@@ -5,7 +5,7 @@
 # scripts on Windows, Linux and macOS arm64, and runs it through the host with no firmware: it must
 # load, report its name and ps3, and end the game with errorCode bios (docs/ps3.md "The firmware").
 # A whole core build takes about an hour, so each system's core is kept in the Actions cache under
-# PS3_COMMIT and this file's hash and built again only when either changes.
+# PS3_COMMIT and PS3_BUILD and built again only when either changes.
 name: ps3-core
 on: [push, pull_request]
 permissions:
@@ -13,6 +13,8 @@ permissions:
 env:
   PS3_REPOSITORY: https://github.com/B-Howell/parallel-ps3.git
   PS3_COMMIT: 894dadd6053de3d49a7772639b317e9d04580a92
+  # Raised whenever the build steps below change, so the cached cores are built again.
+  PS3_BUILD: '1'
 jobs:
   core:
     name: core (${{ matrix.system }})
@@ -23,12 +25,18 @@ jobs:
           - system: linux-x64
             os: ubuntu-24.04
             file: parallel_ps3_libretro.so
+            host: build/anyps5-retro-host
+            python: python3
           - system: windows-x64
             os: windows-2025
             file: parallel_ps3_libretro.dll
+            host: build/Release/anyps5-retro-host.exe
+            python: python
           - system: macos-arm64
             os: macos-15
             file: parallel_ps3_libretro.dylib
+            host: build/anyps5-retro-host
+            python: python3
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
     defaults:
@@ -42,7 +50,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ps3-out
-          key: ps3-core-${{ matrix.system }}-${{ env.PS3_COMMIT }}-${{ hashFiles('.github/workflows/ps3-core.yml') }}
+          key: ps3-core-${{ matrix.system }}-${{ env.PS3_COMMIT }}-${{ env.PS3_BUILD }}
       - if: steps.cache.outputs.cache-hit != 'true'
         name: Fetch parallel-ps3, its submodules on GitHub as its buildbot fetches them
         run: |
@@ -103,4 +111,19 @@ jobs:
         with:
           name: ps3-core-${{ matrix.system }}
           path: ps3-out
+          if-no-files-found: error
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libegl-mesa0
+      - name: Build the host
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+      - name: parallel-ps3 through the host with no firmware
+        run: ${{ matrix.python }} tests/ps3_core.py --host ${{ matrix.host }} --core ps3-out/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
+      - if: always()
+        run: tail -300 build/ps3-core.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: ps3-core-identity-${{ matrix.system }}
+          path: build/ps3-core-identity-${{ matrix.system }}.json
           if-no-files-found: error
