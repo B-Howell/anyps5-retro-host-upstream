@@ -165,8 +165,9 @@ jobs:
           pacman -S --noconfirm --needed mingw-w64-clang-x86_64-vulkan-loader mingw-w64-clang-x86_64-mesa
           ls /clang64/share/vulkan/icd.d/
           mkdir -p vk-runtime
-          lvp="$(sed -n 's/.*"library_path": *"\(.*\)".*/\1/p' /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json)"
-          lvp="$(cygpath -u "$lvp")"
+          cat /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json
+          lvp=/clang64/bin/vulkan_lvp.dll
+          test -f "$lvp"
           for dll in /clang64/bin/vulkan-1.dll "$lvp"; do
             cp "$dll" vk-runtime/
             ldd "$dll" | awk '$3 ~ /^\/clang64\// { print $3 }' | xargs -r cp -t vk-runtime/
