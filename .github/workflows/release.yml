@@ -173,7 +173,12 @@ jobs:
             --mit-notice ps3-lurlparser-MIT.txt=ps3/Utilities/LUrlParser.cpp
           case "${{ matrix.system }}" in
             macos-arm64)
-              set -- "$@" --mit-notice ps3-sse2neon-MIT.txt=ps3/rpcs3/Emu/CPU/sse2neon.h \
+              # sse2neon names its contributors and then the MIT grant, with no copyright line, so its
+              # notice is that block as the header states it.
+              awk '/^\/\/ This header file provides/ { f = 1 } f { print } f && /^ \*\/$/ { exit }' \
+                ps3/rpcs3/Emu/CPU/sse2neon.h > sse2neon-notice.txt
+              grep -q 'Permission is hereby granted' sse2neon-notice.txt
+              set -- "$@" --notice ps3-sse2neon-MIT.txt=sse2neon-notice.txt \
                 --moltenvk ps3-out/libMoltenVK.dylib --moltenvk-licence ps3-out/MoltenVK-LICENSE ;;
             windows-x64)
               for file in ps3-licences/*; do set -- "$@" --notice "ps3-clang64-$(basename "$file")=$file"; done ;;
