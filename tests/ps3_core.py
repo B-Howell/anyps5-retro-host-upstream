@@ -7,7 +7,8 @@ no firmware, since parallel-ps3 boots nothing without the player's own PS3UPDAT.
 ps3, loads the core, reports its name in status.core (and writes it with --core-identity-out so CI
 can compare systems), and ends the game with errorCode bios when the system directory holds no
 firmware, with status.timing null; that status.options leaves out every option the host fixes for
-parallel-ps3; that the core loads again for a later game; and that the host exits cleanly.
+parallel-ps3; that the core loads again for four later games, each released and unloaded in
+turn; and that the host exits cleanly.
 
 The game is a small PS3 program in an ELF file this test writes itself (a branch to itself at its
 entry point); parallel-ps3 refuses it for the missing firmware once it has read it as a PS3
@@ -148,7 +149,8 @@ try:
     if options.core_identity_out:
         Path(options.core_identity_out).write_text(json.dumps(status['core'], sort_keys=True) + '\n', encoding='utf-8')
 
-    ended(bare, 'the core loaded again')
+    for again in range(1, 5):
+        ended(bare, f'the core loaded again ({again})')
 
     host.send_message({'type': 'shutdown'})
     code = host.exits(30)

@@ -498,13 +498,11 @@ bool Game::LoadCore(std::string& error) {
   for (const char* name : required) {
     if (!library_.Symbol(name)) {
       error = std::string("The core has no ") + name + ".";
-      library_.Close();
       return false;
     }
   }
   if (Get<unsigned (*)()>("retro_api_version")() != RETRO_API_VERSION) {
     error = "The core is not a libretro version 1 core.";
-    library_.Close();
     return false;
   }
   retro_system_info info{};
@@ -514,7 +512,6 @@ bool Game::LoadCore(std::string& error) {
       std::string console = ConsoleName(config_.console);
       for (char& letter : console) letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
       error = std::string("The core is ") + known.name + ", which is not for " + console + " games.";
-      library_.Close();
       return false;
     }
   }
@@ -533,7 +530,6 @@ void Game::Run() {
   g_game = this;
   RunGame();
   g_game = nullptr;
-  library_.Close();
   std::lock_guard<std::mutex> lock(mutex_);
   finished_ = true;
   finished_signal_.notify_all();
