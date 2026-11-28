@@ -153,7 +153,9 @@ jobs:
       # so the macOS core must find libMoltenVK.dylib through the host's run path. On Windows the
       # host loads libraries only from its folder and System32, where a GPU driver puts
       # vulkan-1.dll, so the test's loader, and lavapipe with the libraries it needs, go into that
-      # folder too, with a driver file that names lavapipe there.
+      # folder too, with a driver file that names lavapipe there. The runner runs as an
+      # administrator, and the loader then takes drivers only from the registry, so the file is
+      # registered there (on the runner only).
       # The runners have no GPU. The core needs a Vulkan driver before it looks at the game, so the
       # test gets Mesa's software one (lavapipe): Ubuntu's above, MSYS2's signed packages on Windows
       # (installed after the build, so the core is built as without them), and on macOS MoltenVK
@@ -186,8 +188,8 @@ jobs:
           cp "${{ matrix.host }}" "${{ matrix.ring-access }}" ps3-out/* unpacked/
           if [ -d vk-runtime ]; then
             cp vk-runtime/* unpacked/
-            export VK_DRIVER_FILES="$(cygpath -w "$PWD/unpacked/lvp_icd.json")"
-            export VK_LOADER_DEBUG=error,warn,info,driver
+            MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers'               /v "$(cygpath -w "$PWD/unpacked/lvp_icd.json")" /t REG_DWORD /d 0 /f
+            export VK_LOADER_DEBUG=error,warn,driver
           fi
           ${{ matrix.python }} tests/ps3_core.py --host "unpacked/$(basename "${{ matrix.host }}")" --core unpacked/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
