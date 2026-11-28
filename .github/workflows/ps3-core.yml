@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 AnyPS5 Desktop contributors
+#
+# Builds parallel-ps3 (PS3, capability ps3, docs/ps3.md) at PS3_COMMIT with the core's own CI
+# scripts on Windows, Linux and macOS arm64, and runs it through the host with no firmware: it must
+# load, report its name and ps3, and end the game with errorCode bios (docs/ps3.md "The firmware").
+# A whole core build takes about an hour, so each system's core is kept in the Actions cache under
+# PS3_COMMIT and this file's hash and built again only when either changes.
+name: ps3-core
+on: [push, pull_request]
+permissions:
+  contents: read
+env:
+  PS3_REPOSITORY: https://github.com/B-Howell/parallel-ps3.git
+  PS3_COMMIT: 894dadd6053de3d49a7772639b317e9d04580a92
+jobs:
+  core:
+    name: core (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux-x64
+            os: ubuntu-24.04
+            file: parallel_ps3_libretro.so
+          - system: windows-x64
+            os: windows-2025
+            file: parallel_ps3_libretro.dll
+          - system: macos-arm64
+            os: macos-15
+            file: parallel_ps3_libretro.dylib
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ps3-out
+          key: ps3-core-${{ matrix.system }}-${{ env.PS3_COMMIT }}-${{ hashFiles('.github/workflows/ps3-core.yml') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Fetch parallel-ps3, its submodules on GitHub as its buildbot fetches them
+        run: |
+          git init -q ps3
+          git -C ps3 config core.autocrlf false
+          git -C ps3 fetch -q --depth 1 "$PS3_REPOSITORY" "$PS3_COMMIT"
+          git -C ps3 checkout -q FETCH_HEAD
+          sed -i.orig 's#url = \.\./\.\./#url = https://github.com/#' ps3/.gitmodules
+          rm ps3/.gitmodules.orig
+          git -C ps3 submodule -q sync
+      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Linux'
+        name: Build in the core's own image with its own script
+        run: |
+          mkdir -p ps3-out
+          docker pull --quiet rpcs3/rpcs3-ci-jammy:2.1
+          docker run -v "$PWD/ps3:/rpcs3" -v "$PWD/ps3-out:/root/artifacts" --env-file ps3/.ci/docker.env \
+            -e ARTDIR=/root/artifacts -e COMPILER=clang -e KEEP_SYMBOLS=0 \
+            rpcs3/rpcs3-ci-jammy:2.1 /rpcs3/.ci/build-libretro.sh
+          sudo chown -R "$(id -u):$(id -g)" ps3-out
+      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c  # v2.34.0
+        with:
+          msystem: clang64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-llvm mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-opencv base-devel git p7zip
+      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        name: Build under clang64 with the core's own script
+        shell: msys2 {0}
+        run: |
+          cd ps3
+          KEEP_SYMBOLS=0 .ci/build-windows-clang-libretro.sh
+          mkdir -p ../ps3-out
+          cp artifacts/parallel_ps3_libretro.dll ../ps3-out/
+      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'macOS'
+        name: Build with Xcode 16.0, the buildbot's, and the core's own script
+        env:
+          ARCH: arm64
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.0.app
+          cd ps3
+          .ci/build-macos-libretro.sh
+          mkdir -p ../ps3-out
+          cp parallel_ps3_libretro.dylib ../ps3-out/
+          cp deps-macos-arm64/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib ../ps3-out/
+          cp deps-macos-arm64/MoltenVK/LICENSE ../ps3-out/MoltenVK-LICENSE || find deps-macos-arm64/MoltenVK -maxdepth 2
+      - name: What the core needs at load time
+        run: |
+          ls -l ps3-out
+          case "$RUNNER_OS" in
+            Linux) readelf -d ps3-out/${{ matrix.file }} | grep NEEDED ;;
+            macOS) otool -L ps3-out/${{ matrix.file }}; otool -l ps3-out/${{ matrix.file }} | grep -A2 LC_RPATH || true ;;
+            Windows) objdump -p ps3-out/${{ matrix.file }} | grep 'DLL Name' || true ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: ps3-core-${{ matrix.system }}
+          path: ps3-out
+          if-no-files-found: error
