@@ -152,7 +152,8 @@ jobs:
       # The host, the core and (on macOS) MoltenVK go into one folder, as a release's packages unpack,
       # so the macOS core must find libMoltenVK.dylib through the host's run path. On Windows the
       # host loads libraries only from its folder and System32, where a GPU driver puts
-      # vulkan-1.dll, so the test's loader goes into that folder too.
+      # vulkan-1.dll, so the test's loader, and lavapipe with the libraries it needs, go into that
+      # folder too, with a driver file that names lavapipe there.
       # The runners have no GPU. The core needs a Vulkan driver before it looks at the game, so the
       # test gets Mesa's software one (lavapipe): Ubuntu's above, MSYS2's signed packages on Windows
       # (installed after the build, so the core is built as without them), and on macOS MoltenVK
@@ -163,22 +164,29 @@ jobs:
         run: |
           pacman -S --noconfirm --needed mingw-w64-clang-x86_64-vulkan-loader mingw-w64-clang-x86_64-mesa
           ls /clang64/share/vulkan/icd.d/
-          echo "VK_DRIVER_FILES=$(cygpath -w /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json)" >> "$GITHUB_ENV"
-          echo "PS3_TEST_PATH=$(cygpath -w /clang64/bin)" >> "$GITHUB_ENV"
           mkdir -p vk-runtime
-          ldd /clang64/bin/vulkan-1.dll
-          cp /clang64/bin/vulkan-1.dll vk-runtime/
-          ldd /clang64/bin/vulkan-1.dll | awk '$3 ~ /^\/clang64\// { print $3 }' | xargs -r cp -t vk-runtime/
+          lvp="$(sed -n 's/.*"library_path": *"\(.*\)".*/\1/p' /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json)"
+          lvp="$(cygpath -u "$lvp")"
+          for dll in /clang64/bin/vulkan-1.dll "$lvp"; do
+            cp "$dll" vk-runtime/
+            ldd "$dll" | awk '$3 ~ /^\/clang64\// { print $3 }' | xargs -r cp -t vk-runtime/
+          done
+          name="$(basename "$lvp")"
+          echo "{\"file_format_version\": \"1.0.0\", \"ICD\": {\"library_path\": \"./$name\", \"api_version\": \"1.3.0\"}}" > vk-runtime/lvp_icd.json
+          cat vk-runtime/lvp_icd.json
+          ls vk-runtime
       - name: Build the host
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
       - name: parallel-ps3 through the host with no firmware
         run: |
-          if [ -n "${PS3_TEST_PATH:-}" ]; then export PATH="$(cygpath -u "$PS3_TEST_PATH"):$PATH"; fi
           mkdir -p unpacked
           cp "${{ matrix.host }}" "${{ matrix.ring-access }}" ps3-out/* unpacked/
-          if [ -d vk-runtime ]; then cp vk-runtime/* unpacked/; fi
+          if [ -d vk-runtime ]; then
+            cp vk-runtime/* unpacked/
+            export VK_DRIVER_FILES="$(cygpath -w "$PWD/unpacked/lvp_icd.json")"
+          fi
           ${{ matrix.python }} tests/ps3_core.py --host "unpacked/$(basename "${{ matrix.host }}")" --core unpacked/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
         run: tail -300 build/ps3-core.log || true
