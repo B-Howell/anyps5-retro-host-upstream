@@ -527,9 +527,13 @@ void Game::Begin() {
 }
 
 void Game::Run() {
-  g_game = this;
-  RunGame();
-  g_game = nullptr;
+  std::thread core([this] {
+    g_game = this;
+    RunGame();
+    g_game = nullptr;
+  });
+  core.join();
+  library_.Close();
   std::lock_guard<std::mutex> lock(mutex_);
   finished_ = true;
   finished_signal_.notify_all();

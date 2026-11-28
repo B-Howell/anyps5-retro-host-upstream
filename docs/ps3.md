@@ -161,11 +161,13 @@ draws, the usual 10-second stall limit holds; the core hands a duplicate
 frame each `retro_run` while it compiles shaders, and a duplicate counts as a
 frame there.
 
-The host unloads a core only after the game's thread has ended. On
-Windows, the host's game thread used to unload parallel-ps3 itself and then
-end, and as it ended Windows ran one of the core's fiber-local storage
-callbacks in the unloaded library (an access violation, `0xC0000005`, now and
-then after a refused boot). `ps3_core.py` starts five games in one host to
+The host runs a core on a thread of its own and unloads it only after that
+thread has ended, from the game's thread. On Windows, the thread that ran
+parallel-ps3 used to unload it and then end, and as it ended Windows ran one
+of the core's fiber-local storage callbacks in the unloaded library (an
+access violation, `0xC0000005`, now and then after a refused boot). Unloading
+it from the control thread instead made a reply miss the 5-second limit on
+Linux, where unloading the core takes seconds. `ps3_core.py` starts five games in one host to
 cover loading and unloading the core in turn.
 
 ## What the protocol gains
