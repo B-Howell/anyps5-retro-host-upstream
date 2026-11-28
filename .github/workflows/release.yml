@@ -38,7 +38,7 @@ env:
   LRPS2_COMMIT: c0d39a58e0417189abdd2d77ba1b73126083b41f
   # parallel-ps3 as ps3-core.yml builds and tests it, which release.yml calls (docs/ps3.md "The core").
   PS3_REPOSITORY: https://github.com/B-Howell/parallel-ps3.git
-  PS3_COMMIT: 8d291d8bd4cc1fc8dcc189023c05e2df68b99398
+  PS3_COMMIT: d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535
   PS3_BASE: b5be01e58dc7c18a1e499a71653c848a1a39c375
   # SwanStation's Vulkan headers (dep/vulkan-loader) are Apache-2.0 and name the licence only by
   # URL, so its text is shipped too: SPDX's copy at a fixed tag, checked by its sha256.

@@ -40,9 +40,9 @@ FFmpeg prebuilt and protobuf, and its GitHub mirror stopped on November 8,
 The host builds the core from
 [B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3), branch
 `fix/windows-clang64`, at `PS3_COMMIT`,
-`8d291d8bd4cc1fc8dcc189023c05e2df68b99398`. That is upstream `b5be01e`
-(`PS3_BASE`) plus three commits, all in one mailbox,
-[`b5be01e...8d291d8.patch`](https://github.com/B-Howell/parallel-ps3/compare/b5be01e58dc7c18a1e499a71653c848a1a39c375...8d291d8bd4cc1fc8dcc189023c05e2df68b99398.patch):
+`d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535`. That is upstream `b5be01e`
+(`PS3_BASE`) plus four commits, all in one mailbox,
+[`b5be01e...d64b98c.patch`](https://github.com/B-Howell/parallel-ps3/compare/b5be01e58dc7c18a1e499a71653c848a1a39c375...d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535.patch):
 
 - [`894dadd`](https://github.com/B-Howell/parallel-ps3/commit/894dadd6053de3d49a7772639b317e9d04580a92)
   makes it build on macOS: the LLVM tree's TableGen got no SDK, Apple's `ar`
@@ -54,12 +54,18 @@ The host builds the core from
   brings `<vector>`, `<system_error>`, `<exception>` and `<iterator>` in
   through other headers, so five files that used them without including them
   stopped compiling.
+- [`d64b98c`](https://github.com/B-Howell/parallel-ps3/commit/d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535) lets
+  the core make its own Vulkan device on macOS. It asked MoltenVK for
+  `VK_KHR_portability_enumeration`, which only the Vulkan loader offers, so
+  with MoltenVK opened on its own, as here, every instance failed and the core
+  reported "no Vulkan driver" on a Mac with a Metal GPU (seen on the macOS CI
+  runner).
 
 Upstream takes no pull request without its developer's permission and has
 issues turned off, so the commits live on that fork, and the maintainers
 chose to pin it ([#170, November 27,
-2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170); the two
-Windows commits came after that answer). When upstream moves on, the commits
+2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170); the three
+later commits came after that answer). When upstream moves on, the commits
 are applied again with `git am --3way`, and once upstream has equivalent
 fixes, `PS3_COMMIT` goes back to upstream itself.
 
