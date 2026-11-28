@@ -75,7 +75,7 @@ jobs:
             -e ARTDIR=/root/artifacts -e COMPILER=clang -e KEEP_SYMBOLS=0 \
             rpcs3/rpcs3-ci-jammy:2.1 /rpcs3/.ci/build-libretro.sh
           sudo chown -R "$(id -u):$(id -g)" ps3-out
-      - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c  # v2.34.0
         with:
           msystem: clang64
@@ -123,13 +123,31 @@ jobs:
           path: ps3-out
           if-no-files-found: error
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libegl-mesa0
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libegl-mesa0 libvulkan1 mesa-vulkan-drivers
+      # The runners have no GPU. The core needs a Vulkan driver before it looks at the game, so the
+      # test gets Mesa's software one (lavapipe): Ubuntu's above, MSYS2's signed packages on Windows
+      # (installed after the build, so the core is built as without them), and on macOS MoltenVK
+      # over the runner's Metal device. Nothing ships them but MoltenVK (docs/ps3.md "Drawing").
+      - if: runner.os == 'Windows'
+        name: Mesa's Vulkan driver (lavapipe) and the Vulkan loader from MSYS2
+        shell: msys2 {0}
+        run: |
+          pacman -S --noconfirm --needed mingw-w64-clang-x86_64-vulkan-loader mingw-w64-clang-x86_64-mesa
+          ls /clang64/share/vulkan/icd.d/
+          echo "VK_DRIVER_FILES=$(cygpath -w /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json)" >> "$GITHUB_ENV"
+          echo "PS3_TEST_PATH=$(cygpath -w /clang64/bin)" >> "$GITHUB_ENV"
+      - if: runner.os == 'Linux'
+        run: echo "VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd.*.json | head -n 1)" >> "$GITHUB_ENV"
       - name: Build the host
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
       - name: parallel-ps3 through the host with no firmware
-        run: ${{ matrix.python }} tests/ps3_core.py --host ${{ matrix.host }} --core ps3-out/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
+        run: |
+          if [ -n "${PS3_TEST_PATH:-}" ]; then export PATH="$(cygpath -u "$PS3_TEST_PATH"):$PATH"; fi
+          ${{ matrix.python }} tests/ps3_core.py --host ${{ matrix.host }} --core ps3-out/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
         run: tail -300 build/ps3-core.log || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
