@@ -158,6 +158,11 @@ try:
 except c.Failed as error:
     failed = True
     print('FAILED:', error)
+    try:
+        code = host.exits(5)
+        print(f'the host exited with {code} ({code & 0xFFFFFFFF:#010x})')
+    except c.Failed:
+        pass
 finally:
     host.close()
     log.close()
