@@ -31,7 +31,7 @@ struct Arguments {
 // A libretro core is written for a frontend's main thread, while std::thread gives 1 MiB on Windows
 // and 512 KiB on macOS; parallel-ps3 overflowed 1 MiB on Windows ending a boot it refused
 // (docs/ps3.md "Starting a game").
-constexpr size_t kCoreStackBytes = 8u << 20;
+constexpr size_t kCoreStackBytes = 256u << 20;
 
 // A thread with a stack of a size the host chooses, which std::thread cannot ask for. Start runs
 // body on a new thread; Join waits for it. The thread must be joined before this is destroyed.
