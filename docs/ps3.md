@@ -40,9 +40,9 @@ FFmpeg prebuilt and protobuf, and its GitHub mirror stopped on November 8,
 The host builds the core from
 [B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3), branch
 `fix/windows-clang64`, at `PS3_COMMIT`,
-`d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535`. That is upstream `b5be01e`
-(`PS3_BASE`) plus four commits, all in one mailbox,
-[`b5be01e...d64b98c.patch`](https://github.com/B-Howell/parallel-ps3/compare/b5be01e58dc7c18a1e499a71653c848a1a39c375...d64b98c7cd1ecdf2b4bf1f8dc71e77875eec9535.patch):
+`0e8b620ac31f759d0c6f6e7e89bf53e557033785`. That is upstream `b5be01e`
+(`PS3_BASE`) plus five commits, all in one mailbox,
+[`b5be01e...0e8b620.patch`](https://github.com/B-Howell/parallel-ps3/compare/b5be01e58dc7c18a1e499a71653c848a1a39c375...0e8b620ac31f759d0c6f6e7e89bf53e557033785.patch):
 
 - [`894dadd`](https://github.com/B-Howell/parallel-ps3/commit/894dadd6053de3d49a7772639b317e9d04580a92)
   makes it build on macOS: the LLVM tree's TableGen got no SDK, Apple's `ar`
@@ -60,11 +60,20 @@ The host builds the core from
   with MoltenVK opened on its own, as here, every instance failed and the core
   reported "no Vulkan driver" on a Mac with a Metal GPU (seen on the macOS CI
   runner).
+- [`0e8b620`](https://github.com/B-Howell/parallel-ps3/commit/0e8b620ac31f759d0c6f6e7e89bf53e557033785) gives
+  each of the core's threads an 8 MiB stack on Windows, as macOS already asks
+  for and Linux gives by default. With a stack size of 0, `_beginthreadex`
+  takes the executable's reserve: RPCS3's own large one in RPCS3, but Windows'
+  1 MiB in the host. `rsx::shaders_cache<vk::pipeline_props,
+  vk::program_cache>::load`, called from `VKGSRender::on_init_thread`, needs
+  more than that, so the RSX thread overflowed its stack (`0xC00000FD`) as the
+  renderer started. Found on the Windows CI runner with a symbol build of the
+  core under `cdb`.
 
 Upstream takes no pull request without its developer's permission and has
 issues turned off, so the commits live on that fork, and the maintainers
 chose to pin it ([#170, November 27,
-2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170); the three
+2026](https://github.com/AnyTogether/AnyPS5-Desktop/issues/170); the four
 later commits came after that answer). When upstream moves on, the commits
 are applied again with `git am --3way`, and once upstream has equivalent
 fixes, `PS3_COMMIT` goes back to upstream itself.
