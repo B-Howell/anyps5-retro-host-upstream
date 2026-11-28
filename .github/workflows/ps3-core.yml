@@ -127,7 +127,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libegl-mesa0 libvulkan1 mesa-vulkan-drivers
       # The host, the core and (on macOS) MoltenVK go into one folder, as a release's packages unpack,
-      # so the macOS core must find libMoltenVK.dylib through the host's run path.
+      # so the macOS core must find libMoltenVK.dylib through the host's run path. On Windows the
+      # host loads libraries only from its folder and System32, where a GPU driver puts
+      # vulkan-1.dll, so the test's loader goes into that folder too.
       # The runners have no GPU. The core needs a Vulkan driver before it looks at the game, so the
       # test gets Mesa's software one (lavapipe): Ubuntu's above, MSYS2's signed packages on Windows
       # (installed after the build, so the core is built as without them), and on macOS MoltenVK
@@ -140,8 +142,10 @@ jobs:
           ls /clang64/share/vulkan/icd.d/
           echo "VK_DRIVER_FILES=$(cygpath -w /clang64/share/vulkan/icd.d/lvp_icd.x86_64.json)" >> "$GITHUB_ENV"
           echo "PS3_TEST_PATH=$(cygpath -w /clang64/bin)" >> "$GITHUB_ENV"
-      - if: runner.os == 'Linux'
-        run: echo "VK_DRIVER_FILES=$(ls /usr/share/vulkan/icd.d/lvp_icd.*.json | head -n 1)" >> "$GITHUB_ENV"
+          mkdir -p vk-runtime
+          ldd /clang64/bin/vulkan-1.dll
+          cp /clang64/bin/vulkan-1.dll vk-runtime/
+          ldd /clang64/bin/vulkan-1.dll | awk '$3 ~ /^\/clang64\// { print $3 }' | xargs -r cp -t vk-runtime/
       - name: Build the host
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -151,6 +155,7 @@ jobs:
           if [ -n "${PS3_TEST_PATH:-}" ]; then export PATH="$(cygpath -u "$PS3_TEST_PATH"):$PATH"; fi
           mkdir -p unpacked
           cp "${{ matrix.host }}" ps3-out/* unpacked/
+          if [ -d vk-runtime ]; then cp vk-runtime/* unpacked/; fi
           ${{ matrix.python }} tests/ps3_core.py --host "unpacked/$(basename "${{ matrix.host }}")" --core unpacked/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
         run: tail -300 build/ps3-core.log || true
