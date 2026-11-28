@@ -4,7 +4,6 @@
 #ifndef ANYPS5_RETRO_HOST_PLATFORM_H_
 #define ANYPS5_RETRO_HOST_PLATFORM_H_
 
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -25,32 +24,6 @@ struct Arguments {
   uint64_t ipc_read = 0;
   uint64_t ipc_write = 0;
   uint32_t parent_pid = 0;
-};
-
-// The stack the game's thread gets, where the core runs: what a main thread gets on Linux and macOS.
-// A libretro core is written for a frontend's main thread, while std::thread gives 1 MiB on Windows
-// and 512 KiB on macOS; parallel-ps3 overflowed 1 MiB on Windows ending a boot it refused
-// (docs/ps3.md "Starting a game").
-constexpr size_t kCoreStackBytes = 256u << 20;
-
-// A thread with a stack of a size the host chooses, which std::thread cannot ask for. Start runs
-// body on a new thread; Join waits for it. The thread must be joined before this is destroyed.
-class StackThread {
- public:
-  StackThread() = default;
-  StackThread(const StackThread&) = delete;
-  StackThread& operator=(const StackThread&) = delete;
-  ~StackThread();
-
-  // False when the system makes no thread of that stack size.
-  bool Start(size_t stack_bytes, std::function<void()> body);
-  bool Joinable() const { return started_; }
-  void Join();
-
- private:
-  bool started_ = false;
-  // The HANDLE on Windows, the pthread_t elsewhere, copied in.
-  uint64_t handle_ = 0;
 };
 
 // The command line of protocol.md, "Starting the host"; nullopt when it is not that.
