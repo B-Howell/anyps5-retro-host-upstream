@@ -31,16 +31,19 @@ jobs:
             os: ubuntu-24.04
             file: parallel_ps3_libretro.so
             host: build/anyps5-retro-host
+            ring-access: build/ring_access.so
             python: python3
           - system: windows-x64
             os: windows-2025
             file: parallel_ps3_libretro.dll
             host: build/Release/anyps5-retro-host.exe
+            ring-access: build/Release/ring_access.dll
             python: python
           - system: macos-arm64
             os: macos-15
             file: parallel_ps3_libretro.dylib
             host: build/anyps5-retro-host
+            ring-access: build/ring_access.so
             python: python3
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
@@ -174,7 +177,7 @@ jobs:
         run: |
           if [ -n "${PS3_TEST_PATH:-}" ]; then export PATH="$(cygpath -u "$PS3_TEST_PATH"):$PATH"; fi
           mkdir -p unpacked
-          cp "${{ matrix.host }}" ps3-out/* unpacked/
+          cp "${{ matrix.host }}" "${{ matrix.ring-access }}" ps3-out/* unpacked/
           if [ -d vk-runtime ]; then cp vk-runtime/* unpacked/; fi
           ${{ matrix.python }} tests/ps3_core.py --host "unpacked/$(basename "${{ matrix.host }}")" --core unpacked/${{ matrix.file }} --log build/ps3-core.log --core-identity-out "build/ps3-core-identity-${{ matrix.system }}.json"
       - if: always()
