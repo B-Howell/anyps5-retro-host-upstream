@@ -125,7 +125,12 @@ The core finds Vulkan by name: `libvulkan.so.1` or `libvulkan.so` on Linux,
 `vulkan-1.dll` on Windows (both part of the GPU driver), and
 `libvulkan.dylib`, `libvulkan.1.dylib` or `libMoltenVK.dylib` on macOS, which
 has none of its own. The macOS package therefore ships MoltenVK beside the
-core (see "Releases").
+core (see "Releases"). A bare name is looked up in the run paths (`LC_RPATH`)
+of the library that opens it and of the main program (dlopen(3)); the core
+has none, so the macOS host is linked with the run path `@executable_path`,
+and finds `libMoltenVK.dylib` in its own folder, where the packages unpack.
+The first CI run showed it: with MoltenVK beside the core and no run path,
+the core reported "no Vulkan driver".
 
 ## Starting a game
 
