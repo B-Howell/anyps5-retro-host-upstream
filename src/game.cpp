@@ -533,7 +533,10 @@ void Game::Run() {
     g_game = nullptr;
   });
   core.join();
-  library_.CloseInBackground();
+  const int64_t unloading = NowMs();
+  library_.Close();
+  std::fprintf(stderr, "[host] The core was unloaded in %lld ms.
+", static_cast<long long>(NowMs() - unloading));
   std::lock_guard<std::mutex> lock(mutex_);
   finished_ = true;
   finished_signal_.notify_all();

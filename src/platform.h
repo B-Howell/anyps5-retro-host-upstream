@@ -69,10 +69,6 @@ class Library {
   bool Open(const std::string& path, std::string& error);
   void* Symbol(const char* name) const;
   void Close();
-  // Unloads the library on a thread of its own, which logs how long it took, so the caller does
-  // not wait: unloading a large core runs its static destructors and can take seconds. The host
-  // leaves through ExitNow, so an unload still running then is simply cut short.
-  void CloseInBackground();
   bool IsOpen() const { return handle_ != nullptr; }
 
  private:
