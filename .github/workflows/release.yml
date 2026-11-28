@@ -169,7 +169,8 @@ jobs:
             --notice ps3-llvm-Apache-2.0-WITH-LLVM-exception.txt=ps3/3rdparty/llvm/llvm/LICENSE.TXT \
             --notice ps3-llvm-regex-BSD-3-Clause.txt=ps3/3rdparty/llvm/llvm/llvm/lib/Support/COPYRIGHT.regex \
             --notice ps3-llvm-blake3.txt=ps3/3rdparty/llvm/llvm/llvm/lib/Support/BLAKE3/LICENSE \
-            --notice ps3-vulkan-headers.txt=ps3/3rdparty/Vulkan-Headers/LICENSE.md             --notice ps3-vulkan-headers-Apache-2.0.txt=apache-2.0.txt \
+            --notice ps3-vulkan-headers.txt=ps3/3rdparty/Vulkan-Headers/LICENSE.md \
+            --notice ps3-vulkan-headers-Apache-2.0.txt=apache-2.0.txt \
             --notice ps3-h264-MIT.txt=ps3/rpcs3/libretro/libretro-common/formats/h264/COPYING.MIT \
             --notice ps3-h264-OpenH264-BSD-2-Clause.txt=ps3/rpcs3/libretro/libretro-common/formats/h264/COPYING.OpenH264 \
             --mit-notice ps3-libretro-common-MIT.txt=ps3/rpcs3/libretro/libretro-common \
