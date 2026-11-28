@@ -37,7 +37,7 @@ The words MUST, MUST NOT and SHOULD are used as in RFC 2119.
 | `anyps5-retro-host` | GPL-2.0-or-later |
 | SwanStation (the PS1 core) | GPL-3.0, [libretro/swanstation](https://github.com/libretro/swanstation), modified by the host's patches in [`cores/patches`](../cores/patches) |
 | LRPS2 (the PS2 core, capability `ps2`) | GPL-3.0, [libretro/parallel-ps2](https://github.com/libretro/parallel-ps2), modified by the host's patches in [`cores/patches`](../cores/patches) |
-| parallel-ps3 (the PS3 core, capability `ps3`) | GPL-2.0-only, [libretro-fork/parallel-ps3](https://github.com/libretro-fork/parallel-ps3) with one commit that makes it build on macOS, from [B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3) ([ps3.md](ps3.md) "The core") |
+| parallel-ps3 (the PS3 core, capability `ps3`) | GPL-2.0-only, [libretro-fork/parallel-ps3](https://github.com/libretro-fork/parallel-ps3) with the commits that make it build, and draw on its own Vulkan device, on every system, from [B-Howell/parallel-ps3](https://github.com/B-Howell/parallel-ps3) ([ps3.md](ps3.md) "The core") |
 | MoltenVK (in the macOS PS3 package) | Apache-2.0, [KhronosGroup/MoltenVK](https://github.com/KhronosGroup/MoltenVK), unmodified |
 
 The launcher never links the host or a core, and shares no code with the
@@ -561,7 +561,7 @@ the game on its own while the launcher thinks it is in lockstep.
 | `saveStates` | [Save states](#savestate-and-loadstate) for PS1 and PS2 games, for one player: `start.states` and the methods `saveState` and `loadState` |
 | `ps2ResolutionLimits` | A PS2 game's internal resolution (`pcsx2_upscale_multiplier`) is limited to what the host can pass on, as PS1's is ([`status`](#status)). A launcher offers a PS2 internal resolution only to a host that lists it: a `ps2` host without it gives LRPS2 the value as given, and a frame larger than 8192 × 8192 ends the game with `frameTooLarge` |
 | `gamePerformance` | `performance` and `gpu` in [`status`](#status): how fast the game ran over the last 5 seconds of play, and the OpenGL context that draws it |
-| `ps3` | PS3 games: `console` `"ps3"` in [`start`](#start) and in [`status`](#status), with the same methods and ports as PS1 but lockstep ([ps3.md](ps3.md)). A host that lists `ps3` also lists `ps2` |
+| `ps3` | PS3 games: `console` `"ps3"` in [`start`](#start) and in [`status`](#status), with the same methods and ports as PS1 but lockstep, and `saveState` and `loadState` answer `false` ([ps3.md](ps3.md)). A host that lists `ps3` also lists `ps2` |
 
 [netplay.md](netplay.md) proposes more capabilities for PS1 online play.
 
@@ -842,7 +842,7 @@ No argument. Returns `null` when no game is loaded, or:
 | `errorCode` | Meaning |
 | --- | --- |
 | `""` | The game has not ended, or ended without an error (it was stopped) |
-| `bios` | No BIOS was found in `system`, the way the core looks for one. A file the core takes as a BIOS but that is damaged shows as `didNotStart` instead. For a PS2 game: LRPS2 found no file it takes as a PS2 BIOS in `pcsx2/bios`, and any other failed load is `core`. For a PS3 game: parallel-ps3 refused to boot the game because no firmware is installed in `parallel-ps3`, with `error` "No PS3 firmware is installed.", and any other failed load is `core` |
+| `bios` | No BIOS was found in `system`, the way the core looks for one. A file the core takes as a BIOS but that is damaged shows as `didNotStart` instead. For a PS2 game: LRPS2 found no file it takes as a PS2 BIOS in `pcsx2/bios`, and any other failed load is `core`. For a PS3 game: parallel-ps3 refused to boot the game because no firmware is installed in `parallel-ps3` (`error` "No PS3 firmware is installed.") or because the installed one is older than the game needs ("The installed PS3 firmware is too old for this game."), and any other failed load is `core` |
 | `disc` | The disc, or a file it names, could not be read |
 | `core` | The core could not be loaded, or failed while loading or running the game |
 | `stalled` | The game stopped producing frames (see [Timeouts](#timeouts)) |

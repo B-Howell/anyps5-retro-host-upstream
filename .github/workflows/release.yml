@@ -7,6 +7,8 @@
 # its .files, then SHA256SUMS over all of them. Both packed zips are unpacked again into one folder,
 # as a launcher installs them: SwanStation must boot the real PS1 core, and LRPS2, which boots
 # nothing without a BIOS and is given none, must load and report its identity and the missing BIOS.
+# The PS3 package, parallel-ps3 (PS3) in anyps5-retro-host-<version>-<os>-<arch>-ps3.zip, holds the
+# core ps3-core.yml built and ran through the host, and for macOS MoltenVK (docs/ps3.md "Releases").
 # SHA256SUMS is left unsigned: the maintainers sign it with the release key (docs/host.md
 # "Releases"). A tag v<version> must match the version in CMakeLists.txt.
 name: release

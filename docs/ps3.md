@@ -111,8 +111,11 @@ shipped, fetched or tested in CI.
 A game started with no firmware installed ends with `errorCode` `bios` and
 "No PS3 firmware is installed.". The host knows it from the core's log line
 `RPCS3: booting <path> failed: firmware_missing`, which `do_boot_game` writes
-when the boot is refused. A firmware the core cannot install is reported by
-the core's installer; the boot then fails where it needs it, as `core`.
+when the boot is refused. A game that needs a newer firmware than the one
+installed ends with `bios` and "The installed PS3 firmware is too old for this
+game." (the same line ending in `firmware_version`). A firmware the core
+cannot install is reported by the core's installer; the boot then fails where
+it needs it, as `core`.
 
 ## Games
 
@@ -169,7 +172,10 @@ frame there.
   `rpcs3_renderer` (`vulkan`, see "Drawing"), and `rpcs3_network_enabled`,
   `rpcs3_psn_status` and `rpcs3_upnp` (`disabled`), which would otherwise open
   connections to the internet, to RPCS3's RPCN server and to the router.
-- `errorCode` `bios` for a missing firmware, and the ten-minute first frame.
+- `errorCode` `bios` for a missing or too old firmware, and the ten-minute
+  first frame.
+- `saveState` and `loadState` answer `false` for a PS3 game (see "Not done
+  yet").
 - The controller is `RETRO_DEVICE_JOYPAD`, which parallel-ps3 takes for a
   DualShock 3 with its sticks and pressure-sensitive buttons.
 - The core keeps the games' saves on the console's hard disk in
@@ -196,21 +202,33 @@ licence (GPL-2.0-only) and the notices of the code built into it under
 `PS3_COMMIT`, the upstream `PS3_BASE` it is built on, and the compare
 `.patch` between them, so anyone can see what differs from upstream. The macOS package also holds MoltenVK
 (`libMoltenVK.dylib`, v1.4.2, unmodified) with its Apache-2.0 licence, beside
-the core, where the core's `dlopen("libMoltenVK.dylib")` finds it. Each
-package is checked by starting its core from the unpacked package, as LRPS2's
-is.
+the core, where the core's `dlopen("libMoltenVK.dylib")` finds it.
+
+The release does not run the core from the zip itself, as it does for LRPS2.
+It calls `ps3-core.yml`, which runs each system's core through the host from
+one folder laid out as the unpacked packages are (host, core and, on macOS,
+MoltenVK side by side), and then checks that the zip holds those same bytes.
+`--check --ps3-commit` also checks that every `SOURCE-ps3.txt` names that
+commit.
+
+On Linux the core needs ALSA's `libasound.so.2` at load time (for RtMidi), as
+desktop distributions install it.
 
 ## Not done yet
 
-- The release packaging above (packer options, `release.yml`) and the check
-  that the macOS core finds the packaged MoltenVK.
+- The macOS release host is built for macOS 11, and `ps3-core.yml` builds
+  the host the test uses without that deployment target; the release host
+  with the packaged MoltenVK is not run in CI.
+- On Windows the CI loader is MSYS2's `vulkan-1.dll` beside the host, not
+  the one a GPU driver puts in System32, which players have.
 - A game reaching gameplay through the host on macOS arm64, Windows and Linux,
   with the player's own firmware and game.
 - The launchers: the PS3 emulator as a download of its own in Settings ›
   Emulators, the firmware row, the experimental label, and the macOS 14 floor.
 - Save states: parallel-ps3 writes them at a size of their own each
-  (`RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE`); the host's save states
-  are not tried with it.
+  (`RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE`), and the host's save
+  states have not been tried with it, so `saveState` and `loadState` answer
+  `false` for a PS3 game.
 - Internal resolution: `rpcs3_resolution_scale` reaches the core as given; a
   frame larger than 8192 × 8192 ends the game with `frameTooLarge`.
 - Options parallel-ps3 marks "(Restart required)" in their info text rather

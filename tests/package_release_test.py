@@ -649,8 +649,15 @@ with tempfile.TemporaryDirectory() as folder:
     with_vulkan = release(release(folder / 'mac-ps3', mac_host, system='macos-arm64'), mac_core + vulkan,
                           system='macos-arm64', package='ps3')
     check('a macOS PS3 package with MoltenVK is accepted', checked(with_vulkan), 'accepted')
-    check('a macOS PS3 package with MoltenVK is accepted with --ps3-commit',
-          checked(with_vulkan, None, None, None, None, None, 'a' * 40), 'accepted')
+    check('a PS3 package without SOURCE-ps3.txt is refused with --ps3-commit',
+          refused(checked(with_vulkan, None, None, None, None, None, 'a' * 40), 'no SOURCE-ps3.txt'), True)
+    ps3_source = ('SOURCE-ps3.txt', f'ps3{NL}{ps3_repository} at commit {"a" * 40},{NL}'.encode(), p.PLAIN)
+    sourced_ps3 = release(release(folder / 'mac-ps3-sourced', mac_host, system='macos-arm64'),
+                          mac_core + vulkan + [ps3_source], system='macos-arm64', package='ps3')
+    check('a SOURCE-ps3.txt that names the commit is accepted with --ps3-commit',
+          checked(sourced_ps3, None, None, None, None, None, 'a' * 40), 'accepted')
+    check('a SOURCE-ps3.txt that names another commit is refused with --ps3-commit',
+          refused(checked(sourced_ps3, None, None, None, None, None, 'd' * 40), 'SOURCE-ps3.txt', 'd' * 40), True)
     check('a macOS PS3 package without MoltenVK is refused',
           refused(checked(release(release(folder / 'mac-ps3-bare', mac_host, system='macos-arm64'), mac_core,
                                   system='macos-arm64', package='ps3')), 'libMoltenVK.dylib'), True)

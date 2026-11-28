@@ -318,7 +318,7 @@ Host::Reply Host::Dispatch(const std::string& method, const Json& args) {
     Need((slot != nullptr) != (path != nullptr), wrong);
     Need(!slot || slot->Integer(0, 7).has_value(), wrong);
     Need(!path || (path->IsString() && IsProtocolPath(path->AsString(), kWindows)), wrong);
-    if (!game) return Result(Json(false));
+    if (!game || game->GameConsole() == Console::kPs3) return Result(Json(false));
     const std::string file = slot ? game->StatePath(static_cast<unsigned>(*slot->Integer(0, 7))) : path->AsString();
     Need(!file.empty(), "The game was started without start.states.");
     Need(game->IsStatePath(file), method + ".path must name a .state file directly in start.states.");

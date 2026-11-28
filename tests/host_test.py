@@ -1335,8 +1335,9 @@ def ps3_game(program, core, log):
     it, reports the console, a boot parallel-ps3 refuses for the missing firmware as errorCode bios,
     and any other failed load as core; it gives the core a DualShock 3 (RETRO_DEVICE_JOYPAD) and its
     own renderer, network, PSN and UPnP values whatever the launcher asks, keeps them out of status
-    and refuses them through option, while an option it does not fix still reaches the core. It
-    refuses lockstep (capability ps1Lockstep) for a PS3 game. A PS1 game after it in the same host
+    and refuses them through option, while an option it does not fix still reaches the core. A
+    firmware the core finds too old is bios too. It refuses lockstep (capability ps1Lockstep) and
+    answers saveState with false for a PS3 game. A PS1 game after it in the same host
     is a PS1 game again."""
     session = Session(program, core, log)
     try:
@@ -1375,6 +1376,12 @@ def ps3_game(program, core, log):
 
         (system / 'parallel-ps3').mkdir()
         (system / 'parallel-ps3' / 'fake-ps3-firmware').write_bytes(b'')
+        (system / 'parallel-ps3' / 'fake-ps3-old-firmware').write_bytes(b'')
+        status = ended(ps3)
+        if (status['errorCode'] != 'bios' or
+                status['error'] != 'The installed PS3 firmware is too old for this game.'):
+            raise c.Failed(f'a PS3 game with too old a firmware gave {status}')
+        (system / 'parallel-ps3' / 'fake-ps3-old-firmware').unlink()
         ports = system / 'fake-ps3-ports.txt'
         if ports.exists():
             ports.unlink()
@@ -1394,6 +1401,8 @@ def ps3_game(program, core, log):
             raise c.Failed('a PS3 game did not take a second controller')
         if session.call('lockstep', {'check': 1}) is not False:
             raise c.Failed('a PS3 game entered lockstep')
+        if session.call('saveState', {'path': str(work / 'states' / 'a.state')}) is not False:
+            raise c.Failed('a PS3 game took saveState, which the host does not offer for PS3 yet')
         session.wait(lambda s: '1 1' in ports.read_text(encoding='utf-8').splitlines(), 5)
         devices = ports.read_text(encoding='utf-8').splitlines()
         if devices[0] != '0 1' or '1 0' not in devices:

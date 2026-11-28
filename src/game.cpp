@@ -215,11 +215,12 @@ constexpr KnownCore kKnownCores[] = {
 // What LRPS2 logs when it finds no BIOS (libretro/main.c, retro_load_game, at LRPS2_COMMIT;
 // docs/ps2.md "The BIOS").
 constexpr char kPs2NoBios[] = "Could not find any valid PS2 BIOS File in \"";
-// How parallel-ps3 ends a boot that needs firmware when none is installed: "RPCS3: booting <path>
-// failed: firmware_missing" (rpcs3/libretro/libretro_core.cpp, do_boot_game, at PS3_COMMIT;
-// docs/ps3.md "The firmware").
+// How parallel-ps3 ends a boot that needs firmware when none is installed, or a newer one than is
+// installed: "RPCS3: booting <path> failed: firmware_missing" or "...: firmware_version"
+// (rpcs3/libretro/libretro_core.cpp, do_boot_game, at PS3_COMMIT; docs/ps3.md "The firmware").
 constexpr char kPs3BootFailed[] = "RPCS3: booting ";
 constexpr char kPs3NoFirmware[] = " failed: firmware_missing";
+constexpr char kPs3OldFirmware[] = " failed: firmware_version";
 
 bool Listed(const char* const* list, size_t count, const std::string& key) {
   return std::find(list, list + count, key) != list + count;
@@ -577,6 +578,7 @@ void Game::RunGame() {
     DropGpu();
     Get<void (*)()>("retro_deinit")();
     if (ps3 && ps3_firmware_missing_) Finish("No PS3 firmware is installed.", "bios");
+    else if (ps3 && ps3_firmware_old_) Finish("The installed PS3 firmware is too old for this game.", "bios");
     else if (ps3) Finish("The core could not start the game.", "core");
     else if (ps2 && ps2_bios_missing_) Finish("No PS2 BIOS was found.", "bios");
     else if (ps2) Finish("The core could not start the game.", "core");
@@ -1193,6 +1195,7 @@ void Game::Log(int level, const char* text) {
     if (StartsWith(message, kPs2NoBios)) ps2_bios_missing_ = true;
   } else if (config_.console == Console::kPs3) {
     if (StartsWith(message, kPs3BootFailed) && EndsWith(message, kPs3NoFirmware)) ps3_firmware_missing_ = true;
+    if (StartsWith(message, kPs3BootFailed) && EndsWith(message, kPs3OldFirmware)) ps3_firmware_old_ = true;
   } else {
     LogPs1(message);
   }

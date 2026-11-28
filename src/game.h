@@ -398,6 +398,8 @@ class Game {
   // parallel-ps3 said the game cannot boot without the PS3's firmware, none being installed in its
   // folder of the system directory (docs/ps3.md "The firmware").
   std::atomic<bool> ps3_firmware_missing_{false};
+  // parallel-ps3 said the installed firmware is older than the game needs.
+  std::atomic<bool> ps3_firmware_old_{false};
   // The libretro device a controller port with a controller in is given.
   unsigned PadDevice() const;
   std::string card_;

@@ -64,7 +64,8 @@
  * controller port's device to fake-ps3-ports.txt there, a line a call. A game whose disc is a .elf
  * is then loaded as parallel-ps3 boots a PS3 game (docs/ps3.md "The firmware"): with no file
  * fake-ps3-firmware in parallel-ps3 of the system directory it logs parallel-ps3's line for a boot
- * that needs the firmware and the load fails; while the system directory holds fake-ps3-fail, the
+ * that needs the firmware and the load fails, and with fake-ps3-old-firmware there too its line for a
+ * firmware older than the game needs; while the system directory holds fake-ps3-fail, the
  * load fails without it. A game that loads writes the value it read for each of those options to
  * fake-ps3-options.txt there.
  *
@@ -638,6 +639,10 @@ static bool load_ps3(const char* path) {
   if (in_system_directory("fake-ps3-fail")) return false;
   if (!in_system_directory("parallel-ps3/fake-ps3-firmware")) {
     if (log_printf) log_printf(RETRO_LOG_ERROR, "RPCS3: booting %s failed: firmware_missing\n", path);
+    return false;
+  }
+  if (in_system_directory("parallel-ps3/fake-ps3-old-firmware")) {
+    if (log_printf) log_printf(RETRO_LOG_ERROR, "RPCS3: booting %s failed: firmware_version\n", path);
     return false;
   }
   file = open_in_system_directory("fake-ps3-options.txt", "wb");

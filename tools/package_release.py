@@ -650,9 +650,9 @@ def entry_digest(archive, info, label, kept=None, needle=None):
     return digest.hexdigest(), found
 
 
-def check_package(folder, stem, system, package, needle, source_line):
+def check_package(folder, stem, system, package, needle, source_line, core_commit=None):
     """Checks one package's zip against its .files as check() says, and returns the names the
-    .files lists."""
+    .files lists. With core_commit, its SOURCE-<core>.txt must name the core built at that commit."""
     listed = parse_sums(read_list(folder / f'{stem}.files', f'{stem}.files'), allow_slash=True)
     if package is None:
         required = [SYSTEMS[system][0], library(system, HOST_CORE[1])]
@@ -683,7 +683,7 @@ def check_package(folder, stem, system, package, needle, source_line):
             mode = info.external_attr >> 16
             if info.create_system != 3 or not stat.S_ISREG(mode) or mode not in (EXECUTABLE, PLAIN):
                 raise SystemExit(f'{stem}.zip holds {info.filename!r}, which is not a plain file')
-            keep = source_line and info.filename == source and info.file_size <= MAX_LIST
+            keep = (source_line or core_commit) and info.filename == source and info.file_size <= MAX_LIST
             held[info.filename], found[info.filename] = entry_digest(
                 archive, info, f'{stem}.zip', source_blocks if keep else None,
                 needle.encode('ascii') if needle and info.filename == core else None)
@@ -695,12 +695,14 @@ def check_package(folder, stem, system, package, needle, source_line):
                              f'missing {missing}, not listed {extra}, different {changed}')
         if needle and not found[core]:
             raise SystemExit(f'{core} in {stem}.zip does not hold the core build identity {needle}')
-        if source_line:
+        if source_line or core_commit:
             if source not in held or archive.getinfo(source).file_size > MAX_LIST:
                 raise SystemExit(f'{stem}.zip holds no {source} that can be read')
             lines = b''.join(source_blocks).decode('utf-8', 'replace').splitlines()
-            if source_line not in lines:
+            if source_line and source_line not in lines:
                 raise SystemExit(f'the {source} in {stem}.zip does not name {source_line[:-1]}')
+            if core_commit and not any(line.endswith(f' at commit {core_commit},') for line in lines):
+                raise SystemExit(f'the {source} in {stem}.zip does not name the core at commit {core_commit}')
     print(f'{stem}: {len(listed)} files match{f", {core} is {needle}" if needle else ""}')
     return listed
 
@@ -711,7 +713,7 @@ def check(folder, version=None, host_repository=None, host_commit=None, swanstat
     it; with host_repository and host_commit, every package's SOURCE.txt or SOURCE-<core>.txt must
     name that source; with swanstation_commit or lrps2_commit, that core in every package that holds
     it must hold its core build identity, and with lrps2_commit every system must have LRPS2; with
-    ps3_commit every system must have the PS3 package."""
+    ps3_commit every system must have the PS3 package, whose SOURCE-ps3.txt names that commit."""
     if (host_repository is None) != (host_commit is None):
         raise SystemExit('--host-repository and --host-commit name the source to check together')
     for option, value in (('--host-commit', host_commit), ('--swanstation-commit', swanstation_commit),
@@ -767,7 +769,8 @@ def check(folder, version=None, host_repository=None, host_commit=None, swanstat
         stem = f'anyps5-retro-host-{released}-{system}{f"-{package}" if package else ""}'
         if kinds != {'zip', 'files'}:
             raise SystemExit(f'{stem} needs both its .zip and its .files')
-        listed = check_package(folder, stem, system, package, needles.get(package), source_line)
+        listed = check_package(folder, stem, system, package, needles.get(package), source_line,
+                               ps3_commit if package == 'ps3' else None)
         names.setdefault(system, []).extend(listed)
     for system, listed in sorted(names.items()):
         clash = unique_members(listed)

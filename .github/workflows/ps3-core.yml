@@ -107,7 +107,7 @@ jobs:
           mkdir -p ../ps3-out
           cp parallel_ps3_libretro.dylib ../ps3-out/
           cp deps-macos-arm64/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib ../ps3-out/
-          cp deps-macos-arm64/MoltenVK/LICENSE ../ps3-out/MoltenVK-LICENSE || find deps-macos-arm64/MoltenVK -maxdepth 2
+          cp deps-macos-arm64/MoltenVK/LICENSE ../ps3-out/MoltenVK-LICENSE
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
