@@ -5,9 +5,9 @@ Description: Treat a command buffer wait that times out as still running
  The wait before reusing a command buffer and the wait for a frame before
  recycling its resources both give up after FRAME_PRESENT_TIMEOUT (10
  seconds), so a frame that takes longer had its resources freed and its
- command buffer reset while the device still ran it. A real GPU never takes
- that long, but a software renderer does: on Linux with Mesa lavapipe a 3D
- frame of Skate 3 takes about 30 seconds. The validation layer reported
+ command buffer reset while the device still ran it. A software renderer
+ takes that long: on Linux with Mesa lavapipe a 3D frame of Skate 3 takes 30
+ seconds or more. The validation layer reported
  descriptor sets written and bound after their pool was reset, and lavapipe
  crashed reading a freed descriptor set (handle_descriptor_sets). A timeout
  no longer completes the submission, and both waits keep waiting, logging

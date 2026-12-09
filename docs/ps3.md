@@ -35,7 +35,12 @@ level; LittleBigPlanet (BCUS98208) reached its title screen at 60 frames a
 second. Both were driven through the host's protocol with the Windows release
 host on an RTX 4080 SUPER through the driver's own Vulkan loader: Skate 3 with
 the CI-built Windows core and with a local build, LittleBigPlanet with a local
-build from these patches with MSYS2 clang64. **Not seen yet** on Linux or
+build from these patches with MSYS2 clang64. **Seen on Linux, without a
+GPU**: with the CI-built Linux core and host in WSL Ubuntu 22.04 on Mesa
+lavapipe (software Vulkan, 16 threads), Skate 3 installed its data, played its
+films and menus, and reached its skate park with the player on the board and
+the map shown. Lavapipe takes minutes for one frame of the park, so it cannot
+be played that way; it needs a Linux machine with a GPU. **Not seen yet** on
 macOS. "Not done yet" lists what the package still
 needs before it ships.
 
@@ -74,7 +79,7 @@ modified (GPL-2.0 section 2(a)).
 | [`ps3-09-syscache-startup-clear`](../cores/patches/ps3-09-syscache-startup-clear.patch) | Clears a half-written cache found at startup without marking open files as failed: the constructor can run before `id_map<lv2_fs_object>` exists (still the typemap's `0xCC` trap bytes), so a cache left half written by a crash made the next boot crash in `idm::select` from `syscache_info::clear`. Nothing is open at startup; `cellSysCacheClear` still marks open files |
 | [`ps3-10-present-source-lifetime`](../cores/patches/ps3-10-present-source-lifetime.patch) | Keeps the image being presented alive through the frame copy's GPU wait (`push_down_current_scope` before `flush_command_queue(true)`): a frame shown from plain memory is uploaded by `upload_image_simple` and disposed of at once, and without the frontend's Vulkan device the copy back for the frontend waited first, freeing the image before `bilinear_upscale_pass::scale_output` drew it (`VUID-vkCmdBlitImage-srcImage-parameter`, then a crash in the driver; LittleBigPlanet's first screens) |
 | [`ps3-11-sched-timeout-notify-pending`](../cores/patches/ps3-11-sched-timeout-notify-pending.patch) | Wakes a thread whose deadline has passed even when its timeout notification is already pending (`sched_tail` ensured `cpu_flag::notify` was clear, which RPCS3 keeps true under its scheduler mutex). In the lock-free scheduler a wake and a timeout can meet, and the thread's next timed sleep skips the check when it is signaled, so the ensure killed whichever thread ran the scheduler. Skate 3 on Linux lost an SPU this way and hung in its install or on its first logo |
-| [`ps3-12-fence-timeout-not-completion`](../cores/patches/ps3-12-fence-timeout-not-completion.patch) | Treats a command buffer wait that times out as still running. `command_buffer_chunk::wait` marked the submission complete whatever the fence wait returned, so after the 10-second limit, before reusing a command buffer or recycling a frame's resources, it freed what that submission's event held (descriptor pools included) and reset its command buffer while the device still ran it. A real GPU never takes that long; Mesa lavapipe takes about 30 seconds for a 3D frame of Skate 3, and crashed reading a freed descriptor set. Both waits now keep waiting and log a warning each time the limit passes |
+| [`ps3-12-fence-timeout-not-completion`](../cores/patches/ps3-12-fence-timeout-not-completion.patch) | Treats a command buffer wait that times out as still running. `command_buffer_chunk::wait` marked the submission complete whatever the fence wait returned, so after the 10-second limit, before reusing a command buffer or recycling a frame's resources, it freed what that submission's event held (descriptor pools included) and reset its command buffer while the device still ran it. Mesa lavapipe, a software renderer, takes 30 seconds or more for a 3D frame of Skate 3, and crashed reading a freed descriptor set. Both waits now keep waiting and log a warning each time the limit passes |
 
 Upstream takes no pull request without its developer's permission and has
 issues turned off
