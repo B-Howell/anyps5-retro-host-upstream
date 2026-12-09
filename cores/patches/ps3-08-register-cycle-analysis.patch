@@ -1,0 +1,41 @@
+Description: Register CycleAnalysis for the recompilers' function passes
+ The core registers by hand only the analyses its function passes ask for
+ (jit_register_analyses), and asking for one that is not registered is a null
+ call, not an error. From LLVM 23, DSEPass::run also asks for CycleAnalysis.
+ The Windows core is built against MSYS2 clang64's LLVM, 23.1.6 when this was
+ found, so every game crashed as the SPU recompiler first ran DSE
+ (0xC0000005 in AnalysisManager<Function>::getResultImpl from DSEPass::run from
+ spu_llvm_recompiler::compile, found under cdb with a symbol build; Skate 3 and
+ LittleBigPlanet both stopped there). CycleAnalysis exists since LLVM 16, so
+ registering it changes nothing for the LLVM 22 the Linux and macOS cores use.
+Author: AnyPS5 Desktop contributors
+Forwarded: no (upstream takes no pull request without its developer's permission; AnyTogether/AnyPS5-Desktop#170)
+Last-Update: 2026-12-09
+
+diff --git a/Utilities/JITLLVM.cpp b/Utilities/JITLLVM.cpp
+index 3109a60120e311871847fd602dd0981e6e8e9815..60c556681c2552912c2ea382ef6c82a149d3006e 100644
+--- a/Utilities/JITLLVM.cpp
++++ b/Utilities/JITLLVM.cpp
+@@ -1,3 +1,4 @@
++/* Modified on 2026-12-09 by anyps5-retro-host's ps3-08-register-cycle-analysis.patch (AnyPS5 Desktop contributors): registers CycleAnalysis, which LLVM 23's DSE asks for */
+ #include "util/types.hpp"
+ #include "util/sysinfo.hpp"
+ #include "Utilities/Thread.h"
+@@ -55,6 +56,7 @@ LOG_CHANNEL(jit_log, "JIT");
+ #include "llvm/Analysis/BasicAliasAnalysis.h"
+ #include "llvm/Analysis/BlockFrequencyInfo.h"
+ #include "llvm/Analysis/BranchProbabilityInfo.h"
++#include "llvm/Analysis/CycleAnalysis.h"
+ #include "llvm/Analysis/GlobalsModRef.h"
+ #include "llvm/Analysis/LoopAnalysisManager.h"
+ #include "llvm/Analysis/LoopInfo.h"
+@@ -115,6 +117,9 @@ void jit_register_analyses(llvm::LoopAnalysisManager& lam, llvm::FunctionAnalysi
+ 	fam.registerPass([] { return OptimizationRemarkEmitterAnalysis(); });
+ 	fam.registerPass([] { return ScalarEvolutionAnalysis(); });
+ 	fam.registerPass([] { return MemorySSAAnalysis(); });
++	// DSE asks for it from LLVM 23 on, which MSYS2's clang64 builds the
++	// Windows core with
++	fam.registerPass([] { return CycleAnalysis(); });
+ 
+ 	// Alias analysis as PassBuilder::buildDefaultAAPipeline builds it
+ 	fam.registerPass([] { return BasicAA(); });

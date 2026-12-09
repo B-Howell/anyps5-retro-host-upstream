@@ -28,8 +28,12 @@ five games in a row for the missing firmware; the release job runs it again
 from each system's packaged host and PS3 package; the option and controller
 handling is checked with the host's fake core (`host_test.py ps3_game`). **CI
 boots no PS3 program**: parallel-ps3 boots nothing without Sony's firmware,
-which may not be used here. **Not seen yet**: a PS3 game reaching gameplay
-through the host on any system. "Not done yet" lists what the package still
+which may not be used here. **Seen on Windows**: Skate 3 (BLUS30464, a disc
+folder's `EBOOT.BIN`) installed the player's firmware, compiled, played its
+intro films and menus and reached gameplay, driven through the host's
+protocol with the Windows release core and host on an RTX 4080 SUPER through
+the driver's own Vulkan loader, at 60 frames a second in the level. **Not
+seen yet** on Linux or macOS. "Not done yet" lists what the package still
 needs before it ships.
 
 ## Which core
@@ -63,6 +67,7 @@ modified (GPL-2.0 section 2(a)).
 | [`ps3-05-moltenvk-checksum`](../cores/patches/ps3-05-moltenvk-checksum.patch) | Checks `MoltenVK-macos.tar` v1.4.2 against its release's SHA-256 before unpacking it, since the macOS package ships that `libMoltenVK.dylib` |
 | [`ps3-06-linux-static-libstdcxx`](../cores/patches/ps3-06-linux-static-libstdcxx.patch) | Links libstdc++ and libgcc into the Linux core (`-static-libstdc++ -static-libgcc`): the core's image has a newer libstdc++ than Ubuntu 22.04, so the core needed `GLIBCXX_3.4.32` and did not load there |
 | [`ps3-07-dma-manager-never-started`](../cores/patches/ps3-07-dma-manager-never-started.patch) | Lets `rsx::dma_manager` sync and stop with no offloader: the renderer needs it when it is made, but its offload thread starts only with the RSX thread, so a boot stopped before that (one refused for missing firmware) destroyed `VKGSRender`, whose destructor synced a null offloader, and the Emulation Join Thread crashed now and then (`SIGSEGV` in `dma_manager::sync`, found under gdb with a symbol build) |
+| [`ps3-08-register-cycle-analysis`](../cores/patches/ps3-08-register-cycle-analysis.patch) | Registers `CycleAnalysis` with the analyses the recompilers' function passes ask for (`jit_register_analyses`): from LLVM 23 `DSEPass` asks for it, and the Windows core is built against MSYS2 clang64's LLVM (23.1.6), so every game crashed the first time the SPU recompiler ran DSE (`0xC0000005` in `AnalysisManager<Function>::getResultImpl` from `DSEPass::run`, found under `cdb` with a symbol build). It exists since LLVM 16, so the LLVM 22 the Linux and macOS cores use is unchanged |
 
 Upstream takes no pull request without its developer's permission and has
 issues turned off
@@ -243,9 +248,10 @@ desktop distributions install it.
 ## Not done yet
 
 - On Windows the CI loader is MSYS2's `vulkan-1.dll` beside the host, not
-  the one a GPU driver puts in System32, which players have.
-- A game reaching gameplay through the host on macOS arm64, Windows and Linux,
-  with the player's own firmware and game.
+  the one a GPU driver puts in System32, which players have; the driver's
+  own loader has been tried on one NVIDIA GPU only.
+- A game reaching gameplay through the host on macOS arm64 and Linux, with
+  the player's own firmware and game.
 - The launchers: the PS3 emulator as a download of its own in Settings ›
   Emulators, the firmware row, the experimental label, and the macOS 14 floor.
 - Save states: parallel-ps3 writes them at a size of their own each
