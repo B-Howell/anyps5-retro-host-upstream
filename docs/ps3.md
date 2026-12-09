@@ -33,9 +33,10 @@ folder's `EBOOT.BIN`) installed the player's firmware, compiled, played its
 intro films and menus and reached gameplay, at 60 frames a second in the
 level; LittleBigPlanet (BCUS98208) reached its title screen at 60 frames a
 second. Both were driven through the host's protocol with the Windows release
-host and a Windows core built from these patches with MSYS2 clang64, on an
-RTX 4080 SUPER through the driver's own Vulkan loader. **Not seen yet** on
-Linux or macOS. "Not done yet" lists what the package still
+host on an RTX 4080 SUPER through the driver's own Vulkan loader: Skate 3 with
+the CI-built Windows core and with a local build, LittleBigPlanet with a local
+build from these patches with MSYS2 clang64. **Not seen yet** on Linux or
+macOS. "Not done yet" lists what the package still
 needs before it ships.
 
 ## Which core
