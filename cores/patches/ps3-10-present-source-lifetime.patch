@@ -1,0 +1,37 @@
+Description: Keep the image being presented alive through the frame copy's wait
+ When a game shows a frame from plain memory rather than a render target,
+ get_present_source uploads it with upload_image_simple, which hands the
+ image to the resource manager straight away: it is freed once the current
+ event is done. Without the frontend's Vulkan device every frame is copied
+ back for the frontend, and that copy waits for the GPU (flush_command_queue
+ with a hard sync) before the image is drawn to the output, so the wait
+ freed the image and the draw used it (VUID-vkCmdBlitImage-srcImage-parameter
+ under the validation layer, then 0xC0000005 in the driver from
+ bilinear_upscale_pass::scale_output from VKGSRender::flip;
+ LittleBigPlanet crashed this way on its first screens). The copy now keeps
+ what the event disposed of until the next event is done
+ (push_down_current_scope), as the asynchronous scheduler's submit already
+ does.
+Author: AnyPS5 Desktop contributors
+Forwarded: no (upstream takes no pull request without its developer's permission; AnyTogether/AnyPS5-Desktop#170)
+Last-Update: 2026-12-09
+
+diff --git a/rpcs3/Emu/RSX/VK/VKPresent.cpp b/rpcs3/Emu/RSX/VK/VKPresent.cpp
+index 0de835f2f30867821b7bb95f4e064cef33083c89..d385a4cc96bcc8a38995b0d19667b03744f4f83d 100644
+--- a/rpcs3/Emu/RSX/VK/VKPresent.cpp
++++ b/rpcs3/Emu/RSX/VK/VKPresent.cpp
+@@ -1,3 +1,4 @@
++/* Modified on 2026-12-09 by anyps5-retro-host's ps3-10-present-source-lifetime.patch (AnyPS5 Desktop contributors): the frame copy's wait no longer frees the image being presented */
+ #include "stdafx.h"
+ #include "libretro/libretro_sw_frames.h"
+ #include "VKGSRender.h"
+@@ -936,6 +937,9 @@ void VKGSRender::flip(const rsx::display_flip_info_t& info)
+ 		}
+ 		else
+ 		{
++			// The wait frees what this event disposed of, which can be the
++			// image still to be drawn below (upload_image_simple's)
++			vk::get_resource_manager()->push_down_current_scope();
+ 			flush_command_queue(true);
+ 			const auto src = sshot_vkbuf.map(0, sshot_size);
+ 			std::vector<u8> sshot_frame(sshot_size);

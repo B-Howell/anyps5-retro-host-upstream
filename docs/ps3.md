@@ -30,10 +30,12 @@ handling is checked with the host's fake core (`host_test.py ps3_game`). **CI
 boots no PS3 program**: parallel-ps3 boots nothing without Sony's firmware,
 which may not be used here. **Seen on Windows**: Skate 3 (BLUS30464, a disc
 folder's `EBOOT.BIN`) installed the player's firmware, compiled, played its
-intro films and menus and reached gameplay, driven through the host's
-protocol with the Windows release core and host on an RTX 4080 SUPER through
-the driver's own Vulkan loader, at 60 frames a second in the level. **Not
-seen yet** on Linux or macOS. "Not done yet" lists what the package still
+intro films and menus and reached gameplay, at 60 frames a second in the
+level; LittleBigPlanet (BCUS98208) reached its title screen at 60 frames a
+second. Both were driven through the host's protocol with the Windows release
+host and a Windows core built from these patches with MSYS2 clang64, on an
+RTX 4080 SUPER through the driver's own Vulkan loader. **Not seen yet** on
+Linux or macOS. "Not done yet" lists what the package still
 needs before it ships.
 
 ## Which core
@@ -68,6 +70,8 @@ modified (GPL-2.0 section 2(a)).
 | [`ps3-06-linux-static-libstdcxx`](../cores/patches/ps3-06-linux-static-libstdcxx.patch) | Links libstdc++ and libgcc into the Linux core (`-static-libstdc++ -static-libgcc`): the core's image has a newer libstdc++ than Ubuntu 22.04, so the core needed `GLIBCXX_3.4.32` and did not load there |
 | [`ps3-07-dma-manager-never-started`](../cores/patches/ps3-07-dma-manager-never-started.patch) | Lets `rsx::dma_manager` sync and stop with no offloader: the renderer needs it when it is made, but its offload thread starts only with the RSX thread, so a boot stopped before that (one refused for missing firmware) destroyed `VKGSRender`, whose destructor synced a null offloader, and the Emulation Join Thread crashed now and then (`SIGSEGV` in `dma_manager::sync`, found under gdb with a symbol build) |
 | [`ps3-08-register-cycle-analysis`](../cores/patches/ps3-08-register-cycle-analysis.patch) | Registers `CycleAnalysis` with the analyses the recompilers' function passes ask for (`jit_register_analyses`): from LLVM 23 `DSEPass` asks for it, and the Windows core is built against MSYS2 clang64's LLVM (23.1.6), so every game crashed the first time the SPU recompiler ran DSE (`0xC0000005` in `AnalysisManager<Function>::getResultImpl` from `DSEPass::run`, found under `cdb` with a symbol build). It exists since LLVM 16, so the LLVM 22 the Linux and macOS cores use is unchanged |
+| [`ps3-09-syscache-startup-clear`](../cores/patches/ps3-09-syscache-startup-clear.patch) | Clears a half-written cache found at startup without marking open files as failed: the constructor can run before `id_map<lv2_fs_object>` exists (still the typemap's `0xCC` trap bytes), so a cache left half written by a crash made the next boot crash in `idm::select` from `syscache_info::clear`. Nothing is open at startup; `cellSysCacheClear` still marks open files |
+| [`ps3-10-present-source-lifetime`](../cores/patches/ps3-10-present-source-lifetime.patch) | Keeps the image being presented alive through the frame copy's GPU wait (`push_down_current_scope` before `flush_command_queue(true)`): a frame shown from plain memory is uploaded by `upload_image_simple` and disposed of at once, and without the frontend's Vulkan device the copy back for the frontend waited first, freeing the image before `bilinear_upscale_pass::scale_output` drew it (`VUID-vkCmdBlitImage-srcImage-parameter`, then a crash in the driver; LittleBigPlanet's first screens) |
 
 Upstream takes no pull request without its developer's permission and has
 issues turned off
